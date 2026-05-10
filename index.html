@@ -1,0 +1,845 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pt100">
+<meta name="theme-color" content="#1a1f2e">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%231a1f2e'/%3E%3Ctext x='50' y='62' font-size='34' font-weight='800' text-anchor='middle' fill='%2338bdf8'%3EPt%3C/text%3E%3Ctext x='50' y='86' font-size='18' font-weight='700' text-anchor='middle' fill='%237dd3fc'%3E100%3C/text%3E%3C/svg%3E">
+<title>Pt100Ω 温度換算 | AeroTech Lab</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  ::-webkit-scrollbar { display: none; }
+  input, select, button { font-family: inherit; font-size: 16px; }
+
+  :root {
+    --bg: #1a1f2e;
+    --bg-card: #242b3d;
+    --bg-card-grad: #2a3142;
+    --bg-input: #131826;
+    --border: #2563a8;
+    --border-strong: #1e40af;
+    --border-mid: #1e3a5f;
+    --text: #e0f2fe;
+    --text-strong: #ffffff;
+    --text-mid: #bae6fd;
+    --text-dim: #7dd3fc;
+    --text-faint: #64748b;
+    --accent: #38bdf8;
+    --accent-strong: #0284c7;
+    --accent-bg: #082f49;
+    --good: #4ade80;
+    --warn: #fbbf24;
+    --bad: #f87171;
+    --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  html, body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    overscroll-behavior: none;
+    min-height: 100vh;
+  }
+
+  /* ヘッダー */
+  .header {
+    background: linear-gradient(180deg, #2a3142 0%, #1a1f2e 100%);
+    border-bottom: 2px solid var(--border-strong);
+    padding: 16px 20px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  .header-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .header h1 {
+    font-size: 18px; font-weight: 700; letter-spacing: -0.3px;
+    color: var(--text-strong);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .pro-badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #38bdf8 0%, #0284c7 50%, #0369a1 100%);
+    color: white;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 9px;
+    border-radius: 4px;
+    margin-left: 10px;
+    letter-spacing: 1.5px;
+    vertical-align: middle;
+    box-shadow: 0 0 16px rgba(56, 189, 248, 0.6), inset 0 1px 0 rgba(255,255,255,0.3);
+    border: 1px solid #7dd3fc;
+    text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  }
+  .subtitle {
+    font-size: 11px; color: var(--text-faint); margin-top: 2px;
+    font-family: var(--font-mono); letter-spacing: 0.5px;
+  }
+  .icon-btn {
+    background: linear-gradient(135deg, var(--bg-card), #1a1f2e);
+    border: 1.5px solid var(--accent);
+    color: var(--accent);
+    padding: 8px 12px; border-radius: 8px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    box-shadow: 0 0 12px rgba(56,189,248,0.2);
+    min-width: 44px; min-height: 36px;
+  }
+  .icon-btn:active { transform: scale(0.97); }
+
+  .container { max-width: 700px; margin: 0 auto; padding: 16px; }
+
+  /* メインカード */
+  .card {
+    background: linear-gradient(180deg, var(--bg-card-grad) 0%, var(--bg-card) 100%);
+    border: 1px solid var(--border-mid);
+    border-radius: 14px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow:
+      0 0 0 1px rgba(56, 189, 248, 0.06),
+      0 4px 20px rgba(0, 0, 0, 0.4),
+      inset 0 1px 0 rgba(56, 189, 248, 0.05);
+  }
+  .card-title {
+    font-size: 13px; font-weight: 700; color: var(--text-dim);
+    text-transform: uppercase; letter-spacing: 1px;
+    margin-bottom: 14px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .card-title .num {
+    background: linear-gradient(135deg, var(--accent), var(--accent-strong));
+    color: white; width: 22px; height: 22px;
+    border-radius: 50%;
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 800;
+    box-shadow: 0 0 8px rgba(56,189,248,0.4);
+  }
+
+  /* 方向切替タブ */
+  .direction-tabs {
+    display: flex; gap: 4px; padding: 4px;
+    background: var(--bg-input); border-radius: 10px;
+    border: 1px solid var(--border-mid);
+    margin-bottom: 16px;
+  }
+  .direction-tabs button {
+    flex: 1; background: transparent; border: none;
+    color: var(--text-faint);
+    padding: 10px 8px; border-radius: 6px;
+    font-size: 13px; font-weight: 600; cursor: pointer;
+    transition: all 0.2s;
+  }
+  .direction-tabs button.active {
+    background: linear-gradient(135deg, var(--accent-strong), #0369a1);
+    color: white;
+    box-shadow: 0 0 12px rgba(56,189,248,0.5), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+
+  /* 入力 */
+  .input-group { margin-bottom: 14px; }
+  .input-label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-dim);
+    margin-bottom: 6px;
+    text-transform: uppercase; letter-spacing: 1px;
+    font-weight: 600;
+  }
+  .input-row {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-input);
+    border: 1px solid var(--border-mid);
+    border-radius: 10px;
+    padding: 4px 14px 4px 4px;
+    transition: all 0.2s;
+  }
+  .input-row:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(56,189,248,0.15);
+  }
+  .input-row input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-strong);
+    padding: 12px;
+    font-size: 22px;
+    font-weight: 700;
+    outline: none;
+    font-family: var(--font-mono);
+    min-width: 0;
+  }
+  .input-row .unit {
+    font-size: 14px;
+    color: var(--accent);
+    font-weight: 700;
+    font-family: var(--font-mono);
+  }
+
+  /* 接続方式 */
+  .conn-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    margin-bottom: 12px;
+  }
+  .conn-tabs button {
+    background: var(--bg-input);
+    border: 1px solid var(--border-mid);
+    color: var(--text-faint);
+    padding: 10px 6px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .conn-tabs button.active {
+    background: linear-gradient(135deg, rgba(56,189,248,0.15), rgba(56,189,248,0.05));
+    border-color: var(--accent);
+    color: var(--accent);
+    box-shadow: 0 0 12px rgba(56,189,248,0.3);
+  }
+  .conn-info {
+    font-size: 11px; color: var(--text-faint);
+    background: var(--bg-input);
+    border-radius: 8px; padding: 10px 12px;
+    border-left: 3px solid var(--accent);
+    line-height: 1.6;
+  }
+
+  /* 結果表示 */
+  .result-card {
+    background: linear-gradient(135deg, #082f49 0%, #1a1f2e 100%);
+    border: 2px solid var(--accent);
+    border-radius: 16px;
+    padding: 24px;
+    text-align: center;
+    box-shadow:
+      0 0 30px rgba(56,189,248,0.2),
+      inset 0 1px 0 rgba(56,189,248,0.2);
+  }
+  .result-label {
+    font-size: 11px;
+    color: var(--text-dim);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin-bottom: 8px;
+    font-weight: 600;
+  }
+  .result-value {
+    font-size: 44px;
+    font-weight: 800;
+    color: var(--text-strong);
+    font-family: var(--font-mono);
+    letter-spacing: -1px;
+    text-shadow: 0 0 24px rgba(56,189,248,0.6);
+    line-height: 1;
+  }
+  .result-unit {
+    font-size: 24px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-left: 4px;
+  }
+  .result-detail {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(56,189,248,0.3);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .result-detail-item {
+    text-align: center;
+  }
+  .result-detail-label {
+    font-size: 10px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .result-detail-value {
+    font-size: 14px;
+    color: var(--text-mid);
+    font-family: var(--font-mono);
+    font-weight: 600;
+  }
+
+  /* 補正詳細 */
+  .correction {
+    margin-top: 12px;
+    padding: 12px;
+    background: var(--bg-input);
+    border-radius: 8px;
+    border-left: 3px solid var(--warn);
+    font-size: 12px;
+    color: var(--text-mid);
+    line-height: 1.6;
+  }
+  .correction strong { color: var(--warn); }
+
+  /* エラー */
+  .error {
+    color: var(--bad);
+    font-size: 13px;
+    text-align: center;
+    padding: 20px;
+    background: rgba(248,113,113,0.1);
+    border-radius: 8px;
+    border: 1px solid var(--bad);
+  }
+
+  /* 早見表 */
+  .table-card { padding: 0; overflow: hidden; }
+  .table-header {
+    padding: 18px 18px 12px;
+  }
+  .table-wrap {
+    max-height: 280px; overflow-y: auto;
+    border-top: 1px solid var(--border-mid);
+  }
+  table.lookup {
+    width: 100%; border-collapse: collapse;
+    font-family: var(--font-mono); font-size: 13px;
+  }
+  table.lookup thead {
+    position: sticky; top: 0;
+    background: var(--bg-input);
+  }
+  table.lookup th {
+    padding: 10px 12px;
+    text-align: right;
+    font-size: 11px;
+    color: var(--accent);
+    border-bottom: 2px solid var(--accent);
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  table.lookup th:first-child { text-align: left; }
+  table.lookup td {
+    padding: 8px 12px;
+    text-align: right;
+    border-bottom: 1px solid var(--border-mid);
+    color: var(--text-mid);
+  }
+  table.lookup td:first-child {
+    text-align: left;
+    color: var(--accent);
+    font-weight: 700;
+  }
+  table.lookup tr:hover td {
+    background: rgba(56,189,248,0.05);
+  }
+
+  /* モーダル */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.85);
+    display: none; align-items: flex-end; justify-content: center;
+    z-index: 100; backdrop-filter: blur(4px);
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: var(--bg-card);
+    border: 2px solid var(--accent);
+    border-radius: 18px 18px 0 0;
+    width: 100%; max-width: 700px; max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 0 60px rgba(56,189,248,0.3);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  @media (min-width: 640px) {
+    .modal-overlay { align-items: center; }
+    .modal { border-radius: 18px; max-height: 85vh; }
+  }
+  .modal-header {
+    position: sticky; top: 0; background: var(--bg-card);
+    padding: 16px 20px; border-bottom: 2px solid var(--border-strong);
+    display: flex; justify-content: space-between; align-items: center;
+    z-index: 1;
+  }
+  .modal-title { font-size: 15px; font-weight: 700; color: var(--text-strong); }
+  .modal-close {
+    background: var(--bg-input); border: 1px solid var(--border-mid);
+    color: var(--text-mid); width: 30px; height: 30px;
+    border-radius: 50%; cursor: pointer; font-size: 14px;
+  }
+  .modal-body { padding: 20px; }
+  .modal-body h3 {
+    font-size: 13px; color: var(--accent);
+    margin: 16px 0 8px;
+    text-transform: uppercase; letter-spacing: 1px;
+  }
+  .modal-body p, .modal-body li {
+    font-size: 13px; color: var(--text-mid);
+    line-height: 1.7; margin-bottom: 6px;
+  }
+  .modal-body ul { padding-left: 20px; }
+  .formula {
+    background: var(--bg-input);
+    padding: 12px; border-radius: 8px;
+    border-left: 3px solid var(--accent);
+    font-family: var(--font-mono); font-size: 12px;
+    color: var(--text-mid); line-height: 1.6;
+    margin: 8px 0;
+    overflow-x: auto;
+  }
+
+  .footer-note {
+    font-size: 10px; color: var(--text-faint); text-align: center;
+    padding: 16px; line-height: 1.6; font-family: var(--font-mono);
+    border-top: 1px solid var(--border-mid);
+    margin-top: 20px;
+  }
+  .footer-note strong { color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="header-row">
+    <div style="flex:1;min-width:0;">
+      <h1>
+        🌡️ Pt100Ω
+        <span class="pro-badge">PRO</span>
+      </h1>
+      <div class="subtitle">JIS C 1604:2013 (IEC 60751) // RTD Calculator</div>
+    </div>
+    <button class="icon-btn" id="infoBtn" title="計算式の詳細">📐 計算式</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- 方向切替 -->
+  <div class="card">
+    <div class="card-title"><span class="num">1</span>変換方向</div>
+    <div class="direction-tabs">
+      <button class="active" data-direction="r2t">抵抗値 → 温度</button>
+      <button data-direction="t2r">温度 → 抵抗値</button>
+    </div>
+
+    <!-- 入力（抵抗値→温度モード） -->
+    <div id="inputR2T">
+      <div class="input-group">
+        <div class="input-label">測定抵抗値 (実測値)</div>
+        <div class="input-row">
+          <input type="number" id="inputResistance" value="119.3970" step="0.0001" />
+          <span class="unit">Ω</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 入力（温度→抵抗値モード） -->
+    <div id="inputT2R" style="display:none;">
+      <div class="input-group">
+        <div class="input-label">温度</div>
+        <div class="input-row">
+          <input type="number" id="inputTemperature" value="50.0000" step="0.0001" />
+          <span class="unit">°C</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 接続方式 -->
+  <div class="card">
+    <div class="card-title"><span class="num">2</span>接続方式</div>
+    <div class="conn-tabs">
+      <button class="active" data-conn="2">2線式</button>
+      <button data-conn="3">3線式</button>
+      <button data-conn="4">4線式</button>
+    </div>
+    <div id="connInfo" class="conn-info">
+      ⚠️ 2線式はリード線抵抗の影響を受けます。下のリード線抵抗を設定してください。
+    </div>
+
+    <div class="input-group" id="leadGroup" style="margin-top:14px;">
+      <div class="input-label">リード線抵抗 (片道, 1本あたり)</div>
+      <div class="input-row">
+        <input type="number" id="inputLead" value="0.5" step="0.01" min="0" />
+        <span class="unit">Ω</span>
+      </div>
+      <div style="font-size:11px;color:var(--text-faint);margin-top:6px;line-height:1.5;">
+        ※ 銅線(Cu) 0.5mm²/m あたり 約 0.034Ω, 1.25mm² あたり 約 0.014Ω<br>
+        ※ 不明なら未補正で計算（0Ω）
+      </div>
+    </div>
+  </div>
+
+  <!-- 結果 -->
+  <div id="resultArea"></div>
+
+</div>
+
+<div class="footer-note">
+  <strong>❄ AeroTech Lab ❄</strong><br>
+  Pt100Ω TEMPERATURE CONVERTER  //  PRO EDITION  //  v1.0<br>
+  CALLENDAR–VAN DUSEN EQUATION  //  JIS C 1604:2013<br>
+  <span style="font-size:9px;opacity:0.6;">※ 計算結果は参考値です。校正用途には認証された標準器をご使用ください。</span>
+</div>
+
+<!-- 計算式モーダル -->
+<div class="modal-overlay" id="infoModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📐 計算式と原理</div>
+      <button class="modal-close" data-close>✕</button>
+    </div>
+    <div class="modal-body">
+
+      <h3>📌 Callendar–Van Dusen 式</h3>
+      <p>JIS C 1604:2013 / IEC 60751 で規定されている Pt100Ω の抵抗-温度関係式です。</p>
+
+      <h3>● 0°C 以上 (0 〜 850°C)</h3>
+      <div class="formula">
+        R(T) = R₀ × [1 + A·T + B·T²]
+      </div>
+
+      <h3>● 0°C 未満 (-200 〜 0°C)</h3>
+      <div class="formula">
+        R(T) = R₀ × [1 + A·T + B·T² + C·(T - 100)·T³]
+      </div>
+
+      <h3>● 定数 (JIS C 1604:2013)</h3>
+      <div class="formula">
+R₀ = 100.000 Ω (at 0°C)
+A  = 3.9083 × 10⁻³  /°C
+B  = -5.775 × 10⁻⁷  /°C²
+C  = -4.183 × 10⁻¹² /°C⁴ (T &lt; 0°C only)
+α  = 3.851 × 10⁻³ /°C
+      </div>
+
+      <h3>📌 抵抗→温度の逆解</h3>
+      <p>0°C以上は2次式の解の公式、0°C未満はNewton法による反復解で算出しています。</p>
+      <div class="formula">
+T ≥ 0°C:
+T = [-A + √(A² - 4B(1 - R/R₀))] / (2B)
+
+T &lt; 0°C:
+Newton-Raphson 法で反復解 (収束精度 0.001°C)
+      </div>
+
+      <h3>📌 接続方式とリード線補正</h3>
+      <ul>
+        <li><strong>2線式</strong>: R_meas = R_RTD + 2×R_lead<br>→ リード線抵抗の影響大、補正必須</li>
+        <li><strong>3線式</strong>: 平衡ブリッジで打消し可能。理論上はリード線抵抗の影響なし（同じ太さ・長さの3本を使用）</li>
+        <li><strong>4線式</strong>: 完全に独立した4本線で電圧を計測。リード線抵抗の影響を完全排除</li>
+      </ul>
+
+      <h3>📌 公差クラス (参考)</h3>
+      <ul>
+        <li><strong>Class A</strong>: ±(0.15 + 0.002|T|) °C</li>
+        <li><strong>Class B</strong>: ±(0.30 + 0.005|T|) °C</li>
+        <li><strong>Class AA (1/3 DIN)</strong>: ±(0.10 + 0.0017|T|) °C</li>
+        <li><strong>Class C (2 DIN)</strong>: ±(0.60 + 0.010|T|) °C</li>
+      </ul>
+
+      <h3>📌 出典</h3>
+      <ul>
+        <li>JIS C 1604:2013 「測温抵抗体」</li>
+        <li>IEC 60751:2008 「Industrial platinum resistance thermometers」</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+// ──────────────────────────────────────
+// Pt100 計算ロジック (JIS C 1604:2013)
+// ──────────────────────────────────────
+const R0 = 100.0;
+const A = 3.9083e-3;
+const B = -5.775e-7;
+const C = -4.183e-12;
+
+// T → R (Callendar-Van Dusen)
+function R_from_T(T) {
+  if (T >= 0) {
+    return R0 * (1 + A * T + B * T * T);
+  } else {
+    return R0 * (1 + A * T + B * T * T + C * (T - 100) * T * T * T);
+  }
+}
+
+// R → T (逆解)
+function T_from_R(R) {
+  if (R >= R0) {
+    // T >= 0: 2次方程式の解
+    // R = R0 * (1 + A*T + B*T²)
+    // B*T² + A*T + (1 - R/R0) = 0
+    const disc = A * A - 4 * B * (1 - R / R0);
+    if (disc < 0) return NaN;
+    return (-A + Math.sqrt(disc)) / (2 * B);
+  } else {
+    // T < 0: Newton-Raphson
+    let T = (R - R0) / (R0 * A); // 初期値: 線形近似
+    for (let i = 0; i < 100; i++) {
+      const f = R0 * (1 + A * T + B * T * T + C * (T - 100) * T * T * T) - R;
+      const df = R0 * (A + 2 * B * T + C * (4 * T * T * T - 300 * T * T));
+      const dT = f / df;
+      T -= dT;
+      if (Math.abs(dT) < 1e-6) break;
+    }
+    return T;
+  }
+}
+
+// 公差クラス
+function classA_tol(T) { return 0.15 + 0.002 * Math.abs(T); }
+function classB_tol(T) { return 0.30 + 0.005 * Math.abs(T); }
+function classAA_tol(T) { return 0.10 + 0.0017 * Math.abs(T); }
+
+// ──────────────────────────────────────
+// State
+// ──────────────────────────────────────
+const state = {
+  direction: "r2t",  // r2t or t2r
+  conn: 2,           // 2 / 3 / 4
+  resistance: 119.40,
+  temperature: 50.0,
+  lead: 0.5,
+};
+
+// ──────────────────────────────────────
+// 描画
+// ──────────────────────────────────────
+function calculate() {
+  const isR2T = state.direction === "r2t";
+
+  // リード線抵抗の補正係数
+  // 2線式: 2×R_lead を引く
+  // 3線式: 理論上0（補正不要、同じケーブル前提）
+  // 4線式: 0
+  let leadCorrection = 0;
+  if (state.conn === 2) leadCorrection = 2 * state.lead;
+  else leadCorrection = 0;
+
+  let R_actual, T_actual, R_measured, T_displayed;
+
+  if (isR2T) {
+    R_measured = state.resistance;
+    R_actual = R_measured - leadCorrection;
+    T_actual = T_from_R(R_actual);
+    T_displayed = T_actual;
+  } else {
+    T_actual = state.temperature;
+    R_actual = R_from_T(T_actual);
+    R_measured = R_actual + leadCorrection;
+    T_displayed = T_actual;
+  }
+
+  // 範囲チェック
+  if (T_actual < -200 || T_actual > 850) {
+    return { error: `温度範囲外 (${T_actual.toFixed(4)}°C)。Pt100Ωの規定範囲は -200 〜 850°C です。` };
+  }
+  if (isNaN(T_actual) || isNaN(R_actual)) {
+    return { error: "計算できません。入力値を確認してください。" };
+  }
+
+  return {
+    R_measured, R_actual, T_actual, T_displayed,
+    leadCorrection,
+    classA: classA_tol(T_actual),
+    classB: classB_tol(T_actual),
+    classAA: classAA_tol(T_actual),
+  };
+}
+
+function render() {
+  const isR2T = state.direction === "r2t";
+
+  // 入力欄表示切替
+  document.getElementById("inputR2T").style.display = isR2T ? "block" : "none";
+  document.getElementById("inputT2R").style.display = isR2T ? "none" : "block";
+
+  // 接続方式情報
+  const info = document.getElementById("connInfo");
+  const leadGroup = document.getElementById("leadGroup");
+  if (state.conn === 2) {
+    info.innerHTML = "⚠️ <strong style='color:var(--warn)'>2線式</strong>はリード線抵抗の影響を受けます。下のリード線抵抗を設定してください。";
+    leadGroup.style.display = "block";
+  } else if (state.conn === 3) {
+    info.innerHTML = "✅ <strong style='color:var(--good)'>3線式</strong>は平衡ブリッジでリード線抵抗を打消すため、理論上は補正不要です（同じ太さ・長さの3本を使用が前提）。";
+    leadGroup.style.display = "none";
+  } else {
+    info.innerHTML = "✅ <strong style='color:var(--good)'>4線式</strong>は最も高精度。リード線抵抗の影響を完全に排除できます。";
+    leadGroup.style.display = "none";
+  }
+
+  // 計算と結果表示
+  const r = calculate();
+  const area = document.getElementById("resultArea");
+
+  if (r.error) {
+    area.innerHTML = `<div class="error">⚠ ${r.error}</div>`;
+    return;
+  }
+
+  let resultHtml = "";
+  if (isR2T) {
+    resultHtml = `
+      <div class="result-card">
+        <div class="result-label">温度</div>
+        <div>
+          <span class="result-value">${r.T_actual.toFixed(4)}</span><span class="result-unit">°C</span>
+        </div>
+        <div class="result-detail">
+          <div class="result-detail-item">
+            <div class="result-detail-label">入力 R</div>
+            <div class="result-detail-value">${r.R_measured.toFixed(4)} Ω</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="result-detail-label">補正後 R</div>
+            <div class="result-detail-value">${r.R_actual.toFixed(4)} Ω</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="result-detail-label">リード補正</div>
+            <div class="result-detail-value">-${r.leadCorrection.toFixed(4)} Ω</div>
+          </div>
+        </div>
+      </div>
+    `;
+  } else {
+    resultHtml = `
+      <div class="result-card">
+        <div class="result-label">抵抗値 (測定値)</div>
+        <div>
+          <span class="result-value">${r.R_measured.toFixed(4)}</span><span class="result-unit">Ω</span>
+        </div>
+        <div class="result-detail">
+          <div class="result-detail-item">
+            <div class="result-detail-label">入力 T</div>
+            <div class="result-detail-value">${r.T_actual.toFixed(4)} °C</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="result-detail-label">純抵抗 R</div>
+            <div class="result-detail-value">${r.R_actual.toFixed(4)} Ω</div>
+          </div>
+          <div class="result-detail-item">
+            <div class="result-detail-label">リード補正</div>
+            <div class="result-detail-value">+${r.leadCorrection.toFixed(4)} Ω</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // 公差情報
+  resultHtml += `
+    <div class="card" style="margin-top:16px;">
+      <div class="card-title"><span class="num">📊</span>許容差 (この温度での)</div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <div style="background:var(--bg-input);padding:12px;border-radius:8px;text-align:center;border:1px solid var(--border-mid);">
+          <div style="font-size:11px;color:var(--text-dim);font-weight:700;">CLASS AA</div>
+          <div style="font-size:14px;color:var(--accent);font-family:var(--font-mono);font-weight:700;margin-top:4px;">±${r.classAA.toFixed(4)}°C</div>
+        </div>
+        <div style="background:var(--bg-input);padding:12px;border-radius:8px;text-align:center;border:1px solid var(--border-mid);">
+          <div style="font-size:11px;color:var(--text-dim);font-weight:700;">CLASS A</div>
+          <div style="font-size:14px;color:var(--accent);font-family:var(--font-mono);font-weight:700;margin-top:4px;">±${r.classA.toFixed(4)}°C</div>
+        </div>
+        <div style="background:var(--bg-input);padding:12px;border-radius:8px;text-align:center;border:1px solid var(--border-mid);">
+          <div style="font-size:11px;color:var(--text-dim);font-weight:700;">CLASS B</div>
+          <div style="font-size:14px;color:var(--accent);font-family:var(--font-mono);font-weight:700;margin-top:4px;">±${r.classB.toFixed(4)}°C</div>
+        </div>
+      </div>
+      <div style="font-size:10px;color:var(--text-faint);margin-top:8px;line-height:1.5;">
+        ※ JIS C 1604:2013 規定。AAが最高精度、Bが一般工業用
+      </div>
+    </div>
+  `;
+
+  // 早見表
+  resultHtml += `
+    <div class="card table-card" style="margin-top:16px;">
+      <div class="table-header">
+        <div class="card-title" style="margin-bottom:0;"><span class="num">📋</span>JIS 早見表 (補正なし)</div>
+      </div>
+      <div class="table-wrap">
+        <table class="lookup">
+          <thead>
+            <tr>
+              <th>T [°C]</th>
+              <th>R [Ω]</th>
+              <th>±Class A</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[-200,-150,-100,-50,-20,0,10,20,25,30,40,50,75,100,150,200,300,500,700,850].map(T => {
+              const R = R_from_T(T);
+              const tol = classA_tol(T);
+              const isCurrent = Math.abs(T - r.T_actual) < 0.5;
+              return `
+                <tr style="${isCurrent?'background:rgba(56,189,248,0.1) !important;':''}">
+                  <td>${T}</td>
+                  <td>${R.toFixed(4)}</td>
+                  <td>±${tol.toFixed(4)}</td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+
+  area.innerHTML = resultHtml;
+}
+
+// ──────────────────────────────────────
+// Events
+// ──────────────────────────────────────
+document.querySelectorAll("[data-direction]").forEach(btn => {
+  btn.addEventListener("click", e => {
+    document.querySelectorAll("[data-direction]").forEach(b => b.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    state.direction = e.currentTarget.dataset.direction;
+    render();
+  });
+});
+
+document.querySelectorAll("[data-conn]").forEach(btn => {
+  btn.addEventListener("click", e => {
+    document.querySelectorAll("[data-conn]").forEach(b => b.classList.remove("active"));
+    e.currentTarget.classList.add("active");
+    state.conn = parseInt(e.currentTarget.dataset.conn);
+    render();
+  });
+});
+
+document.getElementById("inputResistance").addEventListener("input", e => {
+  state.resistance = parseFloat(e.target.value) || 0;
+  render();
+});
+document.getElementById("inputTemperature").addEventListener("input", e => {
+  state.temperature = parseFloat(e.target.value) || 0;
+  render();
+});
+document.getElementById("inputLead").addEventListener("input", e => {
+  state.lead = parseFloat(e.target.value) || 0;
+  render();
+});
+
+// モーダル
+document.getElementById("infoBtn").addEventListener("click", () => {
+  document.getElementById("infoModal").classList.add("active");
+});
+document.querySelectorAll("[data-close]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll(".modal-overlay").forEach(m => m.classList.remove("active"));
+  });
+});
+document.querySelectorAll(".modal-overlay").forEach(m => {
+  m.addEventListener("click", e => {
+    if (e.target === m) m.classList.remove("active");
+  });
+});
+
+render();
+</script>
+</body>
+</html>
